@@ -1,0 +1,4 @@
+environment: dev
+frontend:
+  image:
+    tag: "1.28-alpine"

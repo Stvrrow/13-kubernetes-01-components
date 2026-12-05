@@ -1,0 +1,194 @@
+$ ../12-kubernetes-09-helm/bin/helm lint packages/micro-app-0.1.0.tgz -f values/dev.yaml --strict
+==> Linting packages/micro-app-0.1.0.tgz
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+
+$ ../12-kubernetes-09-helm/bin/helm lint packages/micro-app-0.1.0.tgz -f values/prod.yaml --strict
+==> Linting packages/micro-app-0.1.0.tgz
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+
+$ ../12-kubernetes-09-helm/bin/helm template project packages/micro-app-0.1.0.tgz -n project-prod -f values/prod.yaml
+---
+# Source: micro-app/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: project-frontend
+  namespace: project-prod
+  labels:
+    app.kubernetes.io/name: micro-app
+    app.kubernetes.io/instance: project
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: "micro-app-0.1.0"
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html><head><meta charset="UTF-8"><title>Netology Helm</title></head>
+    <body><h1>Netology Helm</h1>
+    <p>release=project; namespace=project-prod; environment=prod</p>
+    <p>frontend=nginx:1.28-alpine</p>
+    <p>Выполнил: Стрельников Александр.</p></body></html>
+  default.conf: |
+    server {
+      listen 80;
+      server_name _;
+      root /usr/share/nginx/html;
+      location / { index index.html; }
+      location /api/ {
+        proxy_pass http://project-backend:8080/;
+      }
+    }
+---
+# Source: micro-app/templates/backend.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: project-backend
+  namespace: project-prod
+  labels:
+    app.kubernetes.io/name: micro-app
+    app.kubernetes.io/instance: project
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: "micro-app-0.1.0"
+spec:
+  selector:
+    app.kubernetes.io/instance: project
+    app.kubernetes.io/component: backend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+# Source: micro-app/templates/frontend.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: project-frontend
+  namespace: project-prod
+  labels:
+    app.kubernetes.io/name: micro-app
+    app.kubernetes.io/instance: project
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: "micro-app-0.1.0"
+spec:
+  selector:
+    app.kubernetes.io/instance: project
+    app.kubernetes.io/component: frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# Source: micro-app/templates/backend.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: project-backend
+  namespace: project-prod
+  labels:
+    app.kubernetes.io/name: micro-app
+    app.kubernetes.io/instance: project
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: "micro-app-0.1.0"
+spec:
+  replicas: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: project
+      app.kubernetes.io/component: backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: project
+        app.kubernetes.io/component: backend
+    spec:
+      containers:
+        - name: multitool
+          image: "wbitt/network-multitool:alpine-minimal"
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: HTTP_PORT
+              value: "8080"
+            - name: HTTPS_PORT
+              value: "8443"
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+          resources:
+            limits:
+              cpu: "1"
+              memory: 600M
+            requests:
+              cpu: "1"
+              memory: 600M
+---
+# Source: micro-app/templates/frontend.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: project-frontend
+  namespace: project-prod
+  labels:
+    app.kubernetes.io/name: micro-app
+    app.kubernetes.io/instance: project
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: "micro-app-0.1.0"
+spec:
+  replicas: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: project
+      app.kubernetes.io/component: frontend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: project
+        app.kubernetes.io/component: frontend
+      annotations:
+        checksum/config: a6b13c80298b1f996f0ea7340bbb9581df0726585119d0a1d166cec257c2006d
+    spec:
+      containers:
+        - name: nginx
+          image: "nginx:1.28-alpine"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+          volumeMounts:
+            - name: page
+              mountPath: /usr/share/nginx/html
+              readOnly: true
+            - name: config
+              mountPath: /etc/nginx/conf.d
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+          resources:
+            limits:
+              cpu: 200m
+              memory: 50M
+            requests:
+              cpu: 200m
+              memory: 50M
+      volumes:
+        - name: page
+          configMap:
+            name: project-frontend
+            items:
+              - key: index.html
+                path: index.html
+        - name: config
+          configMap:
+            name: project-frontend
+            items:
+              - key: default.conf
+                path: default.conf

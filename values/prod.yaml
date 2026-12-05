@@ -1,0 +1,19 @@
+environment: prod
+frontend:
+  replicaCount: 5
+  resources:
+    requests:
+      cpu: 200m
+      memory: 50M
+    limits:
+      cpu: 200m
+      memory: 50M
+backend:
+  replicaCount: 10
+  resources:
+    requests:
+      cpu: "1"
+      memory: 600M
+    limits:
+      cpu: "1"
+      memory: 600M

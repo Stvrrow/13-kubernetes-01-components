@@ -1,0 +1,33 @@
+$ python3 calculate.py failures
+Initial placement (application budget: 7 CPU / 14 GiB per worker):
+Node      DB  Cache  Frontend  Backend   CPU   RAM,GB
+worker-1   1      1         2        2   4.4     9.30
+worker-2   1      0         1        3   4.2     5.85
+worker-3   1      1         1        2   4.2     9.25
+worker-4   0      1         1        3   4.2     5.85
+
+FAILURE worker-1:
+  worker-2: db=1, cache=1, frontend=1, backend=4; 6.2 CPU, 10.45 GB
+  worker-3: db=1, cache=1, frontend=2, backend=3; 5.4 CPU, 9.90 GB
+  worker-4: db=1, cache=1, frontend=2, backend=3; 5.4 CPU, 9.90 GB
+  PASS: 21 pods fit; database/cache replicas on separate nodes
+
+FAILURE worker-2:
+  worker-1: db=1, cache=1, frontend=2, backend=3; 5.4 CPU, 9.90 GB
+  worker-3: db=1, cache=1, frontend=1, backend=4; 6.2 CPU, 10.45 GB
+  worker-4: db=1, cache=1, frontend=2, backend=3; 5.4 CPU, 9.90 GB
+  PASS: 21 pods fit; database/cache replicas on separate nodes
+
+FAILURE worker-3:
+  worker-1: db=1, cache=1, frontend=2, backend=3; 5.4 CPU, 9.90 GB
+  worker-2: db=1, cache=1, frontend=1, backend=4; 6.2 CPU, 10.45 GB
+  worker-4: db=1, cache=1, frontend=2, backend=3; 5.4 CPU, 9.90 GB
+  PASS: 21 pods fit; database/cache replicas on separate nodes
+
+FAILURE worker-4:
+  worker-1: db=1, cache=1, frontend=2, backend=3; 5.4 CPU, 9.90 GB
+  worker-2: db=1, cache=1, frontend=1, backend=4; 6.2 CPU, 10.45 GB
+  worker-3: db=1, cache=1, frontend=2, backend=3; 5.4 CPU, 9.90 GB
+  PASS: 21 pods fit; database/cache replicas on separate nodes
+
+PASS: all four single-worker failure scenarios
